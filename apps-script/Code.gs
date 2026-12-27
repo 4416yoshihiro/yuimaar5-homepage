@@ -21,7 +21,7 @@ function doPost(e) {
 function doGet() {
   try {
     const rows = entries_().getRange(2, 1, MAX_ENTRIES, 23).getValues();
-    return json_(Object.assign({ ok: true, namePublicationVersion: 1 }, aggregate_(rows)));
+    return json_(Object.assign({ ok: true, namePublicationVersion: 1, totalsVersion: 2 }, aggregate_(rows, sobaRows_())));
   } catch (error) {
     return json_({ ok: false, code: 'SERVER', message: '集計を取得できませんでした。' });
   }
@@ -156,7 +156,26 @@ function recentCounts_(rows, email, now) {
   return counts;
 }
 
-function aggregate_(rows) {
+function sobaRows_() {
+  const sheet = SpreadsheetApp.openById(SHEET_ID).getSheetByName('沖縄そば販売管理');
+  if (!sheet) return [];
+  if (sheet.getRange('B10').getValue() !== 'お名前・販売先' ||
+      sheet.getRange('D10').getValue() !== '数量（袋）' ||
+      sheet.getRange('E10').getValue() !== '入金状況' ||
+      sheet.getRange('J10').getValue() !== '販売額（円）') throw new Error('Soba sheet schema mismatch');
+  const count = Math.min(MAX_ENTRIES, Math.max(0, sheet.getLastRow() - 10));
+  return count ? sheet.getRange(11, 1, count, 10).getValues() : [];
+}
+
+// 同じ企業の寄付・協賛・そば購入をまとめ、代理入力の共通メールで別人をまとめない。
+// 氏名・企業名の表記に基づく件数。名前そのものは公開レスポンスへ含めない。
+function supporterKey_(name, fallback) {
+  const normalized = String(name || '').replace(/^'/, '').normalize('NFKC')
+    .replace(/[\s\u3000]+/g, '').replace(/(?:さん|様)$/, '').toLowerCase();
+  return normalized ? 'name:' + normalized : 'fallback:' + String(fallback).trim().toLowerCase();
+}
+
+function aggregate_(rows, sobaRows) {
   let amount = 0;
   const supporters = new Set();
   const messages = [];
@@ -166,9 +185,19 @@ function aggregate_(rows) {
       const paid = Number(row[13]), refund = Number(row[14]);
       const net = Number.isFinite(paid) && Number.isFinite(refund) ? Math.max(0, paid - refund) : 0;
       amount += net;
-      if (net > 0) supporters.add(String(row[4]).trim().toLowerCase() || String(row[0]));
+      if (net > 0) supporters.add(supporterKey_(row[2], String(row[4]).trim() || row[0]));
     }
     if (row[11] === '同意する' && row[17] === '承認' && row[10]) messages.push(String(row[10]));
+  });
+  (sobaRows || []).forEach(row => {
+    // 注文表の後ろにある原価・在庫・収支欄は取り込まない。
+    const number = Number(row[0]), quantity = Number(row[3]), sale = Number(row[9]);
+    if (!Number.isSafeInteger(number) || number < 1 || !String(row[1] || '').trim() ||
+        !Number.isSafeInteger(quantity) || quantity < 1 || row[4] !== '入金完了' ||
+        !Number.isSafeInteger(sale) || sale <= 0) return;
+    // 個別の送料込み価格を含む販売額。袋数×通常単価では計算しない。
+    amount += sale;
+    supporters.add(supporterKey_(row[1], 'soba-' + number));
   });
   // 個人情報、受付番号、申込額、未承認メッセージはGETで返さない。
   return { amount: amount, supporters: supporters.size, messages: messages.slice(-30).reverse() };

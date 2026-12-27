@@ -44,6 +44,14 @@ function setup() {
 }
 (async()=>{
  const app=setup();await app.context.refreshPublicData();
+ app.publicData.amount=389500;app.publicData.supporters=33;app.publicData.totalsVersion=2;
+ await app.context.refreshPublicData();
+ assert.equal(app.stats[0].textContent,'389,500 円');assert.equal(app.stats[2].textContent,'33 名・団体');
+ assert.match(app.query('.stats-note').textContent,/そば売上/);
+ assert.match(app.query('.stats-note').textContent,/製造原価・送料を差し引く前/);
+ delete app.publicData.totalsVersion;await app.context.refreshPublicData();
+ assert.equal(app.stats[2].textContent,'33 人','old API responses retain the old count explanation');
+ assert.match(app.query('.stats-note').textContent,/メールアドレス単位/);
  app.publicData.amount=4500;await app.context.refreshPublicData();
  assert.equal(app.stats[1].textContent,'0.5 %','halfway percentage must match the sheet');
  app.publicData.amount=999499;await app.context.refreshPublicData();assert.equal(app.stats[1].textContent,'99.9 %');
