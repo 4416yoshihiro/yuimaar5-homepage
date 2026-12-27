@@ -25,7 +25,7 @@ function setup() {
  // Keep an old phone fixture so the HTML-derived FormData would expose a reintroduced phone control.
  const payload={name:'テスト',kana:'テスト',email:'test@example.invalid',phone:'00000000000',relation:'SNSファン',payment:'ryukyu',message:'',website:''};
  const posts=[];let response=async body=>({ok:true,receiptId:'Y5-'+body.requestId,namePublicationSaved:true,mailStatus:'送信済'});
- const publicData={ok:true,amount:0,supporters:0,messages:[],namePublicationVersion:1};
+ const publicData={ok:true,amount:0,supporters:0,messages:[],namePublicationVersion:1,totalsVersion:2};
  const context=vm.createContext({
   window:{FUNDRAISING_CONFIG:{apiUrl:'https://script.google.com/macros/s/test/exec'}},
   document:{getElementById:get,querySelector:query,querySelectorAll:s=>s==='[data-amount]'?buttons:s==='.stat-val'?stats:s==='[name="namePublicationConsent"]'?publicationChoices:banners,
@@ -49,9 +49,14 @@ function setup() {
  assert.equal(app.stats[0].textContent,'389,500 円');assert.equal(app.stats[2].textContent,'33 名・団体');
  assert.match(app.query('.stats-note').textContent,/そば売上/);
  assert.match(app.query('.stats-note').textContent,/製造原価・送料を差し引く前/);
- delete app.publicData.totalsVersion;await app.context.refreshPublicData();
- assert.equal(app.stats[2].textContent,'33 人','old API responses retain the old count explanation');
+ delete app.publicData.totalsVersion;app.publicData.amount=334000;app.publicData.supporters=27;
+ await app.context.refreshPublicData();
+ assert.equal(app.stats[0].textContent,'389,500 円','add confirmed soba sales to the legacy API amount');
+ assert.equal(app.stats[2].textContent,'27 人','the amount-only update retains the existing supporter count');
+ assert.match(app.query('.stats-note').textContent,/そば売上55,500円/);
  assert.match(app.query('.stats-note').textContent,/メールアドレス単位/);
+ app.publicData.totalsVersion=2;app.publicData.amount=389500;await app.context.refreshPublicData();
+ assert.equal(app.stats[0].textContent,'389,500 円','the combined API must not add soba sales twice');
  app.publicData.amount=4500;await app.context.refreshPublicData();
  assert.equal(app.stats[1].textContent,'0.5 %','halfway percentage must match the sheet');
  app.publicData.amount=999499;await app.context.refreshPublicData();assert.equal(app.stats[1].textContent,'99.9 %');
