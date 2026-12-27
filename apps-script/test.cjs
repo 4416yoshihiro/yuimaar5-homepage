@@ -16,7 +16,7 @@ const sheet = {getRange(a, b, h, w) {
 const context = vm.createContext({
  Utilities:{formatDate:(date,zone)=>new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).format(date).replaceAll('-','')},
  PropertiesService:{getScriptProperties:()=>({getProperty:key=>sequenceProperties.get(key)??null,setProperty:(key,value)=>{assert.ok(locked);sequenceProperties.set(key,value);}})},
- SpreadsheetApp:{openById:()=>({getSheetByName:()=>sheet}),flush:()=>{assert.ok(locked);flushes++;}},
+ SpreadsheetApp:{openById:()=>({getSheetByName:name=>name === '申込一覧' ? sheet : null}),flush:()=>{assert.ok(locked);flushes++;}},
  LockService:{getScriptLock:()=>({tryLock:()=>{if(!lockAvailable)return false;locked=true;return true;},releaseLock:()=>{locked=false;}})},
  ContentService:{MimeType:{JSON:'json'},createTextOutput:value=>({setMimeType:()=>JSON.parse(value)})},
  MailApp:{getRemainingDailyQuota:()=>quota,sendEmail:message=>{assert.ok(locked);if(mailFails)throw Error('mail failure');mails.push(message);quota--;}}

@@ -49,9 +49,12 @@ async function refreshPublicData() {
   stats[0].textContent = data.amount.toLocaleString('ja-JP') + ' 円';
   // 円単位から丸め、0.45%などの浮動小数点誤差を避けてシート表示に合わせる。
   stats[1].textContent = (Math.round(data.amount / 1000) / 10).toFixed(1) + ' %';
-  stats[2].textContent = data.supporters.toLocaleString('ja-JP') + ' 人';
+  const combinedTotals = data.totalsVersion === 2;
+  stats[2].textContent = data.supporters.toLocaleString('ja-JP') + (combinedTotals ? ' 名・団体' : ' 人');
   document.querySelector('.progress-bar').style.width = Math.min(100, percent) + '%';
-  document.querySelector('.stats-note').textContent = '入金確認済みの実入金額から返金額を差し引いて集計します。サポーター数はメールアドレス単位です。';
+  document.querySelector('.stats-note').textContent = combinedTotals
+   ? '寄付・スポンサー・そば売上の入金確認済み金額を集計しています。製造原価・送料を差し引く前の収入総額です。サポーター数は、記録されたお名前・企業名で重複を除いた名・団体数です。'
+   : '入金確認済みの実入金額から返金額を差し引いて集計します。サポーター数はメールアドレス単位です。';
   const list = document.getElementById('message-list-container');
   list.replaceChildren();
   const messages = data.messages.filter(v => typeof v === 'string');
