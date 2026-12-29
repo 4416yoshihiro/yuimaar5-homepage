@@ -55,9 +55,7 @@ async function refreshPublicData() {
   stats[1].textContent = (Math.round(displayAmount / 1000) / 10).toFixed(1) + ' %';
   stats[2].textContent = data.supporters.toLocaleString('ja-JP') + (combinedTotals ? ' 名・団体' : ' 人');
   document.querySelector('.progress-bar').style.width = Math.min(100, percent) + '%';
-  document.querySelector('.stats-note').textContent = combinedTotals
-   ? '寄付・スポンサー・そば売上の入金確認済み金額を集計しています。製造原価・送料を差し引く前の収入総額です。サポーター数は、記録されたお名前・企業名で重複を除いた名・団体数です。'
-   : '寄付・スポンサーの入金済み金額に、12月27日確認分のそば売上55,500円を加算しています。製造原価・送料を差し引く前の収入総額です。人数は寄付・スポンサーのメールアドレス単位です。';
+  document.querySelector('.stats-note').textContent = 'たくさんのご支援ありがとうございます。';
   const list = document.getElementById('message-list-container');
   list.replaceChildren();
   const messages = data.messages.filter(v => typeof v === 'string');
