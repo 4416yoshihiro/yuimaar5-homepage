@@ -47,14 +47,12 @@ function setup() {
  app.publicData.amount=389500;app.publicData.supporters=33;app.publicData.totalsVersion=2;
  await app.context.refreshPublicData();
  assert.equal(app.stats[0].textContent,'389,500 円');assert.equal(app.stats[2].textContent,'33 名・団体');
- assert.match(app.query('.stats-note').textContent,/そば売上/);
- assert.match(app.query('.stats-note').textContent,/製造原価・送料を差し引く前/);
+ assert.equal(app.query('.stats-note').textContent,'たくさんのご支援ありがとうございます。');
  delete app.publicData.totalsVersion;app.publicData.amount=334000;app.publicData.supporters=27;
  await app.context.refreshPublicData();
  assert.equal(app.stats[0].textContent,'389,500 円','add confirmed soba sales to the legacy API amount');
  assert.equal(app.stats[2].textContent,'27 人','the amount-only update retains the existing supporter count');
- assert.match(app.query('.stats-note').textContent,/そば売上55,500円/);
- assert.match(app.query('.stats-note').textContent,/メールアドレス単位/);
+ assert.equal(app.query('.stats-note').textContent,'たくさんのご支援ありがとうございます。');
  app.publicData.totalsVersion=2;app.publicData.amount=389500;await app.context.refreshPublicData();
  assert.equal(app.stats[0].textContent,'389,500 円','the combined API must not add soba sales twice');
  app.publicData.amount=4500;await app.context.refreshPublicData();
